@@ -6,6 +6,15 @@
     <description>Updates for Claude Island (unofficial; not affiliated with Anthropic).</description>
     <language>en</language>
     <item>
+      <title>Version 1.0.1</title>
+      <pubDate>Mon, 14 Dec 2026 23:38:42 +0000</pubDate>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/markveltre/claude-island/releases/tag/v1.0.1</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/markveltre/claude-island/releases/download/v1.0.1/ClaudeIsland-1.0.1.zip" length="2277232" type="application/octet-stream" sparkle:edSignature="dzpFCdI5rzZmTPnCG8z0NJ7rYteYvjnmEm3FZMRyv9hLmW6Z7pTLsKs53KQlUro9hzwA0r9VtCPrD0unXM7WDA=="/>
+    </item>
+    <item>
       <title>Version 1.0.0</title>
       <pubDate>Mon, 14 Dec 2026 20:40:54 +0000</pubDate>
       <sparkle:version>2</sparkle:version>

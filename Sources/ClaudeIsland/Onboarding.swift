@@ -293,7 +293,7 @@ enum TourText {
         case .reading:
             "One dot per session: orange is working (the pie fills as its task list moves), amber needs you, green is done, gray is idle. \"+N\" means more sessions. Clawd's mood follows the busiest one."
         case .opening:
-            "Hover near the notch to open the list, click to keep it open. Click a row to jump to that session; rest on a row to read Claude's last message."
+            "Hover near the notch to open the list, click to keep it open. Click a row to jump to that session; rest on a row's speech-bubble icon to read Claude's last message."
         case .quickKey:
             "Press \(QuickKey.display) from anywhere to jump straight to the next session that needs you."
         case .tidy:
@@ -311,7 +311,7 @@ enum TourText {
         case .howItWorks: "Claude Code sends status through a hook to Claude Island, all on this Mac."
         case .connect: "Claude Code's settings file gets 10 status hooks, with a backup."
         case .reading: "The four dot colours and Clawd's moods."
-        case .opening: "The open session list with a pointer resting on a row and its preview."
+        case .opening: "The open session list with a pointer resting on a row's preview icon and its preview."
         case .quickKey: "The keys Control, Option and Space."
         case .tidy: "A row's clear button, the Clear button and the Mute menu."
         case .wardrobe: "Clawd in a Santa hat with a coffee mug, and other hats."

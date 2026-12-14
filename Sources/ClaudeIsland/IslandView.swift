@@ -311,7 +311,9 @@ struct SessionRow: View {
     @State private var dwell: DispatchWorkItem?
     @Environment(\.colorSchemeContrast) private var contrast
     private var hover: Bool { model.hoveredRow == session.id }
-    static let previewDwell: TimeInterval = 0.4
+    /// Resting on the row's preview icon opens the preview (Mark: resting anywhere on a row opened it by accident).
+    private var onIcon: Bool { model.previewIconRow == session.id }
+    static let previewDwell: TimeInterval = 0.25
 
     private var previewing: Bool { model.previewId == session.id }
 
@@ -342,6 +344,18 @@ struct SessionRow: View {
                 .frame(height: session.progress.label == nil && estimate == nil ? 0 : 12)
                 .clipped()
             }
+            Image(systemName: previewing ? "text.bubble.fill" : "text.bubble")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(previewing || onIcon ? 0.9 : (hover ? 0.55 : 0.3)))
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(Color.white.opacity(onIcon ? 0.12 : 0)))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { [model, id = session.id] in
+                    model.previewIconFrames[id] = $0
+                }
+                .help("Rest here to read Claude's last message")
+                .accessibilityLabel(Text("Preview the last message"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { model.showPreview(previewing ? nil : session) }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
@@ -373,15 +387,24 @@ struct SessionRow: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { [model, id = session.id] in
             model.rowFrames[id] = $0
         }
-        .onChange(of: hover) { _, h in
+        .onChange(of: onIcon) { _, on in
+            // Opens from the icon; once open it stays while the pointer is anywhere on the row (or its preview).
             dwell?.cancel()
-            if h {
-                let w = DispatchWorkItem { [model, session] in model.showPreview(session) }
-                dwell = w
-                DispatchQueue.main.asyncAfter(deadline: .now() + Self.previewDwell, execute: w)
-            } else if previewing {
-                model.showPreview(nil)
+            guard on, !previewing else { return }
+            let w = DispatchWorkItem { [model, id = session.id] in
+                // Still open and still on the icon (a click may have closed the list meanwhile); latest session state.
+                guard model.mode == .expanded, model.previewIconRow == id,
+                      let s = model.sessions.first(where: { $0.id == id }) else { return }
+                model.showPreview(s)
             }
+            dwell = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.previewDwell, execute: w)
+        }
+        .onDisappear { dwell?.cancel() }
+        .onChange(of: hover) { _, h in
+            guard !h else { return }
+            dwell?.cancel()
+            if previewing { model.showPreview(nil) }
         }
         .help(session.state == .needsYou ? "Open this session" : "Bring this session forward")
     }

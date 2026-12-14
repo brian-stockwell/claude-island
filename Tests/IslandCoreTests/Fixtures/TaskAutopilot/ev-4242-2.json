@@ -1,0 +1,1 @@
+{"cwd":"Task Autopilot","hook_event_name":"PostToolUse","island_step":"Step 1 of 2 · Go to youtube.com","session_id":"taskautopilot-0b7f3c1e-5d2a-4e8b-9c41-7a2f6d3e8b10","tool_input":{"todos":[{"content":"Go to youtube.com","status":"in_progress"},{"content":"Search YouTube for lofi","status":"pending"}]},"tool_name":"TodoWrite"}

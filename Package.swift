@@ -23,7 +23,9 @@ let package = Package(
         .testTarget(
             name: "IslandCoreTests",
             dependencies: ["IslandCore"],
-            path: "Tests/IslandCoreTests"
+            path: "Tests/IslandCoreTests",
+            // Spool files written by Task Autopilot, read by path in TaskAutopilotLinkTests.
+            exclude: ["Fixtures"]
         ),
     ]
 )

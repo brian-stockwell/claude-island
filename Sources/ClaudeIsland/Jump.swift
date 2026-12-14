@@ -5,9 +5,24 @@ import IslandCore
 /// - Terminal.app / iTerm2: select the tab whose tty matches the Claude process (AppleScript).
 /// - Other terminals (Ghostty, WezTerm, kitty, VS Code…): activate the app.
 /// - Desktop Code tab: open the desktop app's deep link for that session, else just activate it.
+/// - Task Autopilot run: ask Task Autopilot to bring that run's card forward (it only ever shows a card).
 @MainActor
 enum Jump {
+    /// Task Autopilot's bundle ID (its Support/Info.plist).
+    static let taskAutopilotID = "com.markveltre.TaskAutopilot"
+
     static func go(_ s: Session) {
+        if let url = DeepLink.taskAutopilotRun(s.id) {
+            // Only to a running Task Autopilot (the link must never be what launches it), and without activating
+            // it: Task Autopilot decides itself whether its card takes focus. Still through NSWorkspace, so the
+            // event's sender pid is this app's (Task Autopilot checks the sender's bundle ID).
+            guard let ta = NSRunningApplication.runningApplications(withBundleIdentifier: taskAutopilotID).first,
+                  let app = ta.bundleURL else { return }
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = false
+            NSWorkspace.shared.open([url], withApplicationAt: app, configuration: config)
+            return
+        }
         let owner = s.pid.flatMap { ProcessTools.owningApp(of: $0) }
         if s.entrypoint == .desktop || owner?.bundleIdentifier == ClaudeDesktop.bundleID {
             desktop(s); return

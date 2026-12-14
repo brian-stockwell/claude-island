@@ -10,7 +10,7 @@ Hover to see the list, click a row to jump to that session.
 
 <p align="center">
   <img src="docs/screenshots/island-list.png" width="420" alt="The open island listing three Claude Code sessions: one needs you, one is working, one is done">
-  <img src="docs/screenshots/island-preview.png" width="420" alt="Resting on a row shows Claude's last message for that session">
+  <img src="docs/screenshots/island-preview.png" width="420" alt="Resting on a row's speech-bubble icon shows Claude's last message for that session">
 </p>
 
 ## Features
@@ -18,7 +18,8 @@ Hover to see the list, click a row to jump to that session.
 - **Live status in the notch.** One dot per session: orange working (a small pie fills as its task list moves), amber needs you, green done, gray idle. Clawd, the pixel mascot, follows along.
 - **Needs-you alerts.** The island drops down when a session wants permission or asks a question, and when one finishes.
 - **Jump to a session.** Click a row to bring its Terminal / iTerm2 tab or Claude desktop window forward. Press **⌃⌥Space** anywhere to jump to the next session that needs you.
-- **Previews.** Rest on a row to read Claude's last message, or the question it is waiting on.
+- **Previews.** Rest on a row's speech-bubble icon to read Claude's last message, or the question it is waiting on.
+- **What matters first.** Sessions that need you sit at the top, then ones that just finished, then working, then idle.
 - **Progress and time estimates** from each session's task list and past runs.
 - **Quiet when it should be.** Mute for an hour or until tomorrow; it holds alerts in Focus, in full screen and while you're already in Claude.
 - **Tidy.** Clear finished chats from the island (the sessions keep running).

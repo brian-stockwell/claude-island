@@ -37,7 +37,11 @@ public enum ClickRoute: Equatable, Sendable {
 public struct ClickLayout: Sendable {
     public struct Row: Sendable {
         public var id: String, frame: CGRect, state: SessionState
-        public init(id: String, frame: CGRect, state: SessionState) { self.id = id; self.frame = frame; self.state = state }
+        /// The row's preview icon (hover it to read Claude's last message); nil = not laid out yet.
+        public var previewIcon: CGRect?
+        public init(id: String, frame: CGRect, state: SessionState, previewIcon: CGRect? = nil) {
+            self.id = id; self.frame = frame; self.state = state; self.previewIcon = previewIcon
+        }
     }
     public var expanded: Bool
     public var shape: CGRect
@@ -68,6 +72,15 @@ public struct ClickLayout: Sendable {
     /// The row under a point (visible part only).
     public func row(at p: CGPoint) -> Row? {
         rows.first { visible($0.frame)?.contains(p) == true }
+    }
+
+    /// The row whose preview icon is under a point (a little slack around the icon, visible part of its row only).
+    /// Only this opens a preview, so resting anywhere else on a row never does.
+    public func previewRow(at p: CGPoint) -> Row? {
+        rows.first { r in
+            guard let icon = r.previewIcon, let vis = visible(r.frame) else { return false }
+            return icon.insetBy(dx: -4, dy: -4).intersection(vis).contains(p)
+        }
     }
 
     /// The ✕ hit zone of a row: its 24 x 22 corner spot, kept inside the row's own visible part

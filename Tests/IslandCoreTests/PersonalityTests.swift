@@ -258,6 +258,23 @@ final class AuditRound3Tests: XCTestCase {
                            clearFrame: CGRect(x: 320, y: 40, width: 50, height: 20), passThrough: [menu, mute])
     }
 
+    func testOnlyThePreviewIconOpensAPreview() {
+        let rows = (0..<3).map { i -> ClickLayout.Row in
+            let f = CGRect(x: 0, y: 66 + CGFloat(i) * 64, width: 420, height: 64)
+            return ClickLayout.Row(id: "s\(i)", frame: f, state: .done,
+                                   previewIcon: CGRect(x: f.maxX - 36, y: f.midY - 11, width: 22, height: 22))
+        }
+        let L = ClickLayout(expanded: true, shape: shape, viewport: viewport, rows: rows, clearFrame: nil, passThrough: [])
+        XCTAssertNil(L.previewRow(at: CGPoint(x: 200, y: 66 + 32)), "resting mid-row opens nothing")
+        XCTAssertNil(L.previewRow(at: CGPoint(x: 40, y: 66 + 64 + 32)), "nor on the mascot")
+        XCTAssertEqual(L.previewRow(at: CGPoint(x: 395, y: 66 + 64 + 32))?.id, "s1", "on the icon")
+        XCTAssertEqual(L.previewRow(at: CGPoint(x: 382, y: 66 + 64 + 32))?.id, "s1", "a little slack around it")
+        XCTAssertNotEqual(L.previewRow(at: CGPoint(x: 395, y: 66 + 64 + 2))?.id, "s0", "slack never reaches into the row above")
+        let unknown = ClickLayout(expanded: true, shape: shape, viewport: viewport,
+                                  rows: [ClickLayout.Row(id: "x", frame: rows[0].frame, state: .done)], clearFrame: nil, passThrough: [])
+        XCTAssertNil(unknown.previewRow(at: CGPoint(x: 395, y: 66 + 32)), "no icon laid out yet: no preview")
+    }
+
     func testFooterAndHeaderAreNotSwallowedByOffscreenRows() {
         for n in 7...10 {
             let L = layout(rows: n)

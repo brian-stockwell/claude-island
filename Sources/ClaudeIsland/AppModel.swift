@@ -33,12 +33,19 @@ final class AppModel: ObservableObject {
     @Published private(set) var hoveredRow: String?
     /// Row frames in panel coordinates, reported by the rows (not published).
     var rowFrames: [String: CGRect] = [:]
+    /// Each row's preview icon, in the same coordinates. Resting on the icon (not the row) opens the preview.
+    var previewIconFrames: [String: CGRect] = [:]
+    /// The row whose preview icon is under the cursor.
+    @Published private(set) var previewIconRow: String?
     var onQuickToggle: (() -> Void)?
 
     func pointerMoved(_ p: CGPoint?) {
         // Only the visible part of a row counts (rows scrolled under the header / footer don't).
-        let id = p.flatMap { clickLayout.row(at: $0)?.id }
+        let layout = clickLayout
+        let id = p.flatMap { layout.row(at: $0)?.id }
         if id != hoveredRow { hoveredRow = id }
+        let icon = p.flatMap { layout.previewRow(at: $0)?.id }
+        if icon != previewIconRow { previewIconRow = icon }
     }
     private var quickCycle = QuickCycle()
     /// After an all-done celebration (shown or held) Clawd sleeps until work resumes.
@@ -196,6 +203,7 @@ final class AppModel: ObservableObject {
         if let p = previewId, !sessions.contains(where: { $0.id == p }) { showPreview(nil) }   // ended or cleared
         if previews.keys.contains(where: { store.session($0) == nil }) { previews = previews.filter { store.session($0.key) != nil } }
         if rowFrames.count > sessions.count { rowFrames = rowFrames.filter { store.session($0.key) != nil } }
+        if previewIconFrames.count > sessions.count { previewIconFrames = previewIconFrames.filter { store.session($0.key) != nil } }
         if sessions.contains(where: { $0.state == .working || $0.state == .needsYou }) { sleepyAfterCelebration = false }
         if celebration.update(sessions, now: Date()) { celebrateRequested = true }
         ensureSummaries()
@@ -355,7 +363,12 @@ final class AppModel: ObservableObject {
         // Muted: everything is silent and nothing is held for later.
         let decision: AlertDecision = isMuted ? .skip : AlertGate.decide(ctx)
         let finished = new.filter { $0.bulge.state == .done }.count
-        self.celebrate(allDone: celebrate, singleDone: finished > 0, decision: decision)
+        // Celebrations are silent and brief, so (unlike bulges and chimes) they still play while
+        // the Claude app is in front. Mute, Focus and full screen still hold them.
+        var partyCtx = ctx
+        partyCtx.suppressWhenClaudeFrontmost = false
+        let partyDecision: AlertDecision = isMuted ? .skip : AlertGate.decide(partyCtx)
+        self.celebrate(allDone: celebrate, singleDone: finished > 0, decision: partyDecision)
         for (id, var b) in new {
             if b.state == .done {
                 b.subtitle = store.session(id).map { summary(for: $0) ?? LastMessage.summary(lastMessage: $0.lastMessage, stepLabel: $0.lastStep) }

@@ -46,6 +46,9 @@ public struct HookEvent: @unchecked Sendable {
     public var lastAssistantMessage: String? = nil
     /// The tool result was an error (PostToolUseFailure, or tool_response / transcript tool_result is_error).
     public var toolError = false
+    /// `island_step`: the step text for the row, sent by Task Autopilot with its PostToolUse events (Claude Code
+    /// never sends it). Display only: one line, capped at `maxStepLabel`.
+    public var stepLabel: String? = nil
     public var receivedAt: Date
     public var origin: EventOrigin
 
@@ -122,6 +125,9 @@ public struct HookEvent: @unchecked Sendable {
         }
     }
 
+    /// Longest `island_step` kept (the row shows one line); Task Autopilot caps it at the same length.
+    public static let maxStepLabel = 200
+
     /// Parses the JSON object Claude Code writes to a hook's stdin.
     public static func parsePayload(_ p: JSONObject, pid: Int32?, receivedAt: Date = Date(),
                                     origin: EventOrigin = .hook) -> HookEvent? {
@@ -141,6 +147,10 @@ public struct HookEvent: @unchecked Sendable {
         e.notificationType = p["notification_type"] as? String
         e.source = p["source"] as? String
         e.lastAssistantMessage = (p["last_assistant_message"] as? String).map { String($0.prefix(LastMessage.keepChars)) }
+        if let step = p["island_step"] as? String {
+            let line = step.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            if !line.isEmpty { e.stepLabel = StepLabel.clip(line, maxStepLabel) }
+        }
         if kind == .postToolUseFailure { e.toolError = true }
         if let resp = p["tool_response"] as? JSONObject,
            isFailure(resp["is_error"]) || isFailure(resp["error"]) {

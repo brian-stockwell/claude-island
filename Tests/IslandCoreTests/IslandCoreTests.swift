@@ -116,7 +116,7 @@ final class StateMachineTests: XCTestCase {
         st.apply(ev(.permissionRequest, 0.6, sid: "d"))
         let ids = st.ordered.map(\.id)
         XCTAssertEqual(Array(ids.prefix(2)), ["c0", "d"])
-        XCTAssertEqual(st.ordered.map(\.state), [.needsYou, .needsYou, .working, .working, .done])
+        XCTAssertEqual(st.ordered.map(\.state), [.needsYou, .needsYou, .done, .working, .working])
     }
 
     func testFallbackIgnoredOnceHooksSeen() {
@@ -646,14 +646,14 @@ final class StatusDotTests: XCTestCase {
         XCTAssertEqual(r.dots.map(\.state), [.needsYou])
         XCTAssertEqual(r.overflow, 5)
         let wide = StatusDots.layout(ss, width: 60, seenAt: nil, now: now)
-        XCTAssertEqual(wide.dots.map(\.state), [.needsYou, .working, .working, .done])   // needs-you first
+        XCTAssertEqual(wide.dots.map(\.state), [.needsYou, .done, .working, .working])   // needs-you first
         XCTAssertEqual(wide.overflow, 2)
     }
 
     func testFitsWithoutOverflow() {
         let ss = [sess("a", .working), sess("b", .done), sess("c", .idle)]
         let r = StatusDots.layout(ss, width: 34, seenAt: nil, now: now)   // 3*6+2*4 = 26
-        XCTAssertEqual(r.dots.map(\.state), [.working, .done, .idle])
+        XCTAssertEqual(r.dots.map(\.state), [.done, .working, .idle])
         XCTAssertEqual(r.overflow, 0)
         XCTAssertTrue(StatusDots.layout([], width: 34, seenAt: nil, now: now).dots.isEmpty)
     }

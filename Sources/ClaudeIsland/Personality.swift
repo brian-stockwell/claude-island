@@ -274,7 +274,9 @@ extension AppModel {
     /// What the views report, as the pure router's input (rows clipped to the list's viewport).
     var clickLayout: ClickLayout {
         ClickLayout(expanded: mode == .expanded, shape: layout.shape, viewport: listViewport,
-                    rows: sessions.compactMap { s in rowFrames[s.id].map { ClickLayout.Row(id: s.id, frame: $0, state: s.state) } },
+                    rows: sessions.compactMap { s in rowFrames[s.id].map {
+                        ClickLayout.Row(id: s.id, frame: $0, state: s.state, previewIcon: previewIconFrames[s.id])
+                    } },
                     clearFrame: canClear ? clearButtonFrame : nil,
                     passThrough: Array(menuFrames.values))
     }
@@ -319,6 +321,7 @@ extension AppModel {
     func clearRow(_ id: String) {
         cleared.clear(id, at: Date())
         rowFrames[id] = nil
+        previewIconFrames[id] = nil
         pointerMoved(nil)
         IslandLog.write("cleared row session=\(id)")
         saveCleared()

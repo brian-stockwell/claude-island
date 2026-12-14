@@ -3,9 +3,10 @@ import Foundation
 public enum SessionState: String, Sendable, Comparable {
     case needsYou, working, done, idle
 
-    /// Sort / attention priority: needs-you first.
+    /// Sort / attention priority: needs-you first, then just-finished (done relaxes to idle after
+    /// `doneToIdle`, so every done row is recent), then working, then idle.
     public var priority: Int {
-        switch self { case .needsYou: 0; case .working: 1; case .done: 2; case .idle: 3 }
+        switch self { case .needsYou: 0; case .done: 1; case .working: 2; case .idle: 3 }
     }
     public static func < (a: Self, b: Self) -> Bool { a.priority < b.priority }
 }
@@ -132,7 +133,7 @@ public final class SessionStore {
 
     public func markHistorySaved() { historyDirty = false }
 
-    /// needs-you pinned on top, then working, done, idle; newest activity first within a group.
+    /// needs-you pinned on top, then just finished, working, idle; newest activity first within a group.
     public var ordered: [Session] {
         sessions.values.sorted {
             $0.state != $1.state ? $0.state < $1.state : $0.lastEventAt > $1.lastEventAt
@@ -239,7 +240,7 @@ public final class SessionStore {
             }
             s.attentionReason = nil
             set(&s, .working, now)
-            step(&s, "Thinking\u{2026}", now)
+            step(&s, e.stepLabel ?? "Thinking\u{2026}", now)
         case .permissionRequest:
             s.attentionReason = "Wants permission" + (e.toolName.map { ": \($0)" } ?? "")
             set(&s, .needsYou, now)
