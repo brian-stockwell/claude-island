@@ -245,6 +245,9 @@ final class IslandController {
         self.model = model
         let root = IslandRootView(model: model)
         let host = FirstClickHostingView(rootView: root)
+        // The panel's frame is set by hand (relayout); without this the hosting view re-measures the
+        // whole SwiftUI tree for window min / max sizes on every update.
+        host.sizingOptions = []
         panel.contentView = host
         panel.ignoresMouseEvents = true
         model.onModeChange = { [weak self] m in self?.modeChanged(m) }
@@ -347,11 +350,30 @@ final class IslandController {
         pollTimer = nil
         guard want else { return }
         let t = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.remeasure(readMenus: false) }
+            MainActor.assumeIsolated { self?.poll() }
         }
         t.tolerance = pollInterval * 0.3
         RunLoop.main.add(t, forMode: .common)
         pollTimer = t
+    }
+
+    private var lastNearTop = Date.distantPast
+    private var skippedPolls = 0
+
+    /// One poll tick. In a full-screen space the menu bar only slides in while the pointer is at the
+    /// top of the screen, so the 1 s poll (a window-list query, ~10 ms each) runs only then and for
+    /// a few seconds after; otherwise it is the same slow 15 s check as outside full screen.
+    private func poll() {
+        if fullScreen {
+            let now = Date()
+            if NSEvent.mouseLocation.y > geometry.screenFrame.maxY - 80 { lastNearTop = now }
+            if now.timeIntervalSince(lastNearTop) > 4 {
+                skippedPolls += 1
+                if skippedPolls < 15 { return }
+            }
+        }
+        skippedPolls = 0
+        remeasure(readMenus: false)
     }
 
     // MARK: mouse
