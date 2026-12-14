@@ -1,0 +1,52 @@
+#!/bin/sh
+# Claude Island hook bridge. Wired to Claude Code hook events by scripts/install-hooks.sh.
+#
+# Contract (never break these - a broken hook would slow every Claude session):
+#   * prints NOTHING to stdout/stderr (stdout of some hooks is fed back to Claude)
+#   * always exits 0
+#   * wall-clock time does not depend on the app: we never talk to the app, we only write a file
+#     into its spool directory (local disk), and only when the app is running
+#   * no network
+#
+# Delivery: stdin is streamed to  <support>/spool/.tmp.<pid>  and renamed (atomic) to
+#   ev-<claude pid>-<hook pid>.json   (the app orders by mtime; live pids are unique)
+# The app watches the spool directory, reads each file once and deletes it.
+# $PPID is the Claude process itself (verified: Claude execs the command directly).
+#
+# Bounds: a payload is cut at MAX_BYTES (the app salvages the session/tool fields from a cut file);
+# if MAX_FILES events are already waiting (app wedged) new events are dropped, so a stuck app can
+# hold at most MAX_FILES x MAX_BYTES on disk. A dead app (pid file missing, stale, or pid reused by another program) gets nothing.
+exec >/dev/null 2>&1
+
+DIR="${CLAUDE_ISLAND_SUPPORT:-$HOME/Library/Application Support/ClaudeIsland}"
+SPOOL="$DIR/spool"
+MAX_BYTES=8388608
+MAX_FILES=100
+
+drain() { cat >/dev/null; exit 0; }   # consume stdin so the writer never sees EPIPE
+
+# Is the app running? read/kill are builtins; the one `ps` (~5 ms) only runs when the pid is alive,
+# and checks the pid really is Claude Island - after a crash/SIGKILL the stale pid may be reused.
+[ -r "$DIR/app.pid" ] || drain
+read -r APP < "$DIR/app.pid" || drain
+case "$APP" in ''|*[!0-9]*) drain ;; esac
+kill -0 "$APP" 2>/dev/null || drain
+case "$(ps -p "$APP" -o comm= 2>/dev/null)" in
+  */ClaudeIsland|ClaudeIsland) ;;
+  *) drain ;;
+esac
+[ -d "$SPOOL" ] || drain
+
+# Backlog cap (glob expansion is a builtin too)
+set -- "$SPOOL"/ev-*.json
+[ "$#" -ge "$MAX_FILES" ] && drain
+
+TMP="$SPOOL/.tmp.$$"
+head -c "$MAX_BYTES" > "$TMP" || { rm -f "$TMP"; drain; }
+cat >/dev/null   # anything beyond the cap
+if [ -s "$TMP" ]; then
+  mv -f "$TMP" "$SPOOL/ev-$PPID-$$.json" || rm -f "$TMP"
+else
+  rm -f "$TMP"
+fi
+exit 0

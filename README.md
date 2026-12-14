@@ -1,0 +1,125 @@
+# Claude Island
+
+**Your Claude Code sessions, live in the MacBook notch.**
+
+Claude Island is a small macOS menu bar app that turns the area around the notch into a status
+display for every Claude Code session on your Mac: what's working, what's done, and what needs you.
+Hover to see the list, click a row to jump to that session.
+
+> **Unofficial.** Not affiliated with or endorsed by Anthropic. Claude and the Claude mascot are Anthropic's.
+
+<p align="center">
+  <img src="docs/screenshots/island-list.png" width="420" alt="The open island listing three Claude Code sessions: one needs you, one is working, one is done">
+  <img src="docs/screenshots/island-preview.png" width="420" alt="Resting on a row shows Claude's last message for that session">
+</p>
+
+## Features
+
+- **Live status in the notch.** One dot per session: orange working (a small pie fills as its task list moves), amber needs you, green done, gray idle. Clawd, the pixel mascot, follows along.
+- **Needs-you alerts.** The island drops down when a session wants permission or asks a question, and when one finishes.
+- **Jump to a session.** Click a row to bring its Terminal / iTerm2 tab or Claude desktop window forward. Press **⌃⌥Space** anywhere to jump to the next session that needs you.
+- **Previews.** Rest on a row to read Claude's last message, or the question it is waiting on.
+- **Progress and time estimates** from each session's task list and past runs.
+- **Quiet when it should be.** Mute for an hour or until tomorrow; it holds alerts in Focus, in full screen and while you're already in Claude.
+- **Tidy.** Clear finished chats from the island (the sessions keep running).
+- **Wardrobe.** Seasonal outfits, unlockable hats and rare surprises for Clawd.
+- **Guided tour** on first launch (reopen it anytime with **Show Tutorial…**).
+- **Automatic updates** (Sparkle, EdDSA-signed).
+
+<p align="center">
+  <img src="docs/screenshots/tour-01-welcome.png" width="300" alt="Tour: Welcome to Claude Island">
+  <img src="docs/screenshots/tour-04-reading.png" width="300" alt="Tour: Reading the island, the four dot colours and Clawd's moods">
+  <img src="docs/screenshots/tour-03-connect.png" width="300" alt="Tour: Connect to Claude Code">
+</p>
+
+## Install
+
+Requires macOS 14 or later, on Apple Silicon or Intel (best on a MacBook with a notch; on other screens it sits at the top center).
+
+1. Download **ClaudeIsland-x.y.z.dmg** from [Releases](https://github.com/markveltre/claude-island/releases).
+2. Open it and drag **Claude Island** to **Applications**.
+3. The first time, **right-click** the app and choose **Open**, then **Open** again. The app is signed
+   ad-hoc, not notarized by Apple, so macOS asks once. On macOS 15 or later, if there is no Open
+   button: try to open it once, then go to **System Settings > Privacy & Security** and click
+   **Open Anyway**. Alternatively, in Terminal:
+
+   ```sh
+   xattr -dr com.apple.quarantine "/Applications/Claude Island.app"
+   ```
+
+To start it at login: System Settings > General > Login Items > add Claude Island.
+
+## Connect to Claude Code
+
+On first launch a short tour explains the app and offers **Connect**. Connecting adds 10 small
+status hooks to `~/.claude/settings.json`:
+
+- the file is **backed up first** (`settings.json.claude-island-backup-<time>`),
+- only Claude Island's own entries are added; your other settings and hooks are left as they are,
+- it is safe to run again, and **Disconnect** in the menu removes exactly what it added.
+
+New Claude Code sessions pick the hooks up; running ones may need a restart.
+
+**Without connecting** the island still works: it reads Claude Code's own session files and logs
+instead. You get fewer details (no permission alerts, slower updates).
+
+The menu bar icon has **Connect to Claude Code…** / **Disconnect from Claude Code** at any time.
+
+## Privacy
+
+Everything stays on your Mac.
+
+- **The hooks** run a tiny shell script (`~/Library/Application Support/ClaudeIsland/bin/island-hook`)
+  on each Claude Code event. It copies the event Claude Code hands it (session id, folder, tool name
+  and input, your prompt) into a file in `~/Library/Application Support/ClaudeIsland/spool/`, only
+  while Claude Island is running. The app reads each file once and deletes it. The hook never uses
+  the network and never slows Claude down (it always exits immediately, even if the app is stuck).
+- **The app** also reads Claude Code's local files (`~/.claude/sessions`, `~/.claude/projects`) to show
+  titles, previews and progress. It keeps only small files of its own in
+  `~/Library/Application Support/ClaudeIsland` (time estimates, wardrobe counts, a short log without
+  prompt text).
+- **Network:** the only connection is the update check, once a day, to GitHub
+  (`raw.githubusercontent.com/markveltre/claude-island/main/appcast.xml`) and the download from
+  GitHub Releases when you accept an update. No analytics, no accounts.
+
+## Updates
+
+Claude Island checks for updates once a day and offers new versions with Sparkle; you can also use
+**Check for Updates…** in the menu. Updates are signed with an EdDSA key and verified before they
+install. Because releases are signed ad-hoc, macOS may ask again for permissions such as
+Automation (jumping to Terminal tabs) or Focus after an update.
+
+## Uninstall
+
+1. Menu bar icon > **Disconnect from Claude Code** (removes the hooks; backs up settings first).
+2. Quit Claude Island and move it from Applications to the Trash.
+3. Optional: delete `~/Library/Application Support/ClaudeIsland` and any
+   `~/.claude/settings.json.claude-island-backup-*` files you don't need.
+
+## Build from source
+
+Needs Xcode 16 (or the Swift 6 toolchain) on macOS 14+.
+
+```sh
+git clone https://github.com/markveltre/claude-island.git
+cd claude-island
+swift test                 # unit tests
+scripts/build-app.sh       # builds "build/Claude Island.app" (ad-hoc signed)
+open "build/Claude Island.app"
+```
+
+- Local builds never auto-update (only release builds made by `scripts/release.sh` do).
+- To sign local builds with your own certificate (so macOS keeps permissions such as Focus across
+  rebuilds), put `CLAUDE_ISLAND_SIGN_ID=<certificate SHA-1 or name>` in `scripts/local.env`
+  (gitignored) or the environment.
+- Hooks from a checkout: `scripts/install-hooks.sh` / `scripts/uninstall-hooks.sh` (same result as the
+  in-app Connect / Disconnect). Tests: `sh scripts/test-installer.sh`, `python3 scripts/test-hook.py`,
+  `sh scripts/test-signing.sh`.
+- `scripts/fake-events.sh` shows three demo sessions in a separate scratch instance.
+
+## License
+
+[MIT](LICENSE) © Mark Veltre
+
+Claude Island is an independent, unofficial project. It is not affiliated with, endorsed by, or
+sponsored by Anthropic. "Claude", "Claude Code" and the Claude mascot are Anthropic's.

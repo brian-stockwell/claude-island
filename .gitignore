@@ -1,0 +1,12 @@
+.plans/
+.build/
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+.swiftpm/
+.DS_Store
+# Local signing identity (certificate hash) - never published
+scripts/local.env
+# Never commit a Sparkle private key
+*sparkle-private-key*
+*.pem
