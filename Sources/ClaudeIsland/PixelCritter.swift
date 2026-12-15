@@ -227,9 +227,10 @@ struct SpriteLoop: NSViewRepresentable {
         return ClawdSprite.frames(k.mood).compactMap { f in
             guard let ctx = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-            // Points, y down (as SwiftUI draws), the frame's bob baked in.
-            ctx.translateBy(x: 0, y: CGFloat(ph))
-            ctx.scaleBy(x: CGFloat(pw) / g.width, y: -CGFloat(ph) / g.height)
+            // Points, y down (as SwiftUI draws), the frame's bob baked in. Drawn at exactly `scale`
+            // and centred in the whole-pixel bitmap, which the layer shows unscaled (crisp edges).
+            ctx.translateBy(x: (CGFloat(pw) - g.width * scale) / 2, y: CGFloat(ph) - (CGFloat(ph) - g.height * scale) / 2)
+            ctx.scaleBy(x: scale, y: -scale)
             ctx.translateBy(x: 0, y: g.up + CGFloat(f.dy) * g.unit.height)
             var pose = f.pose
             if let e = k.eyes { pose.eyes = e }
@@ -270,7 +271,8 @@ final class SpriteLoopView: NSView {
         builtScale = window.backingScaleFactor
         let images = SpriteLoop.render(key, scale: builtScale)
         layer.removeAnimation(forKey: "loop")
-        layer.contentsGravity = .resize
+        layer.contentsGravity = .center
+        layer.contentsScale = builtScale
         layer.contents = images.first
         guard images.count > 1 else { return }
         let a = CAKeyframeAnimation(keyPath: "contents")
@@ -279,6 +281,10 @@ final class SpriteLoopView: NSView {
         a.duration = Double(images.count) / key.mood.fps
         a.repeatCount = .infinity
         a.isRemovedOnCompletion = false
+        // Phase from the wall clock: sprites stay in step with each other and a rebuild (new
+        // outfit, eyes following the pointer) carries on where the loop was.
+        a.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil)
+            - fmod(Date().timeIntervalSinceReferenceDate, a.duration)
         layer.add(a, forKey: "loop")
     }
 }
@@ -318,7 +324,9 @@ final class PulseHostingView<Content: View>: NSHostingView<Content> {
         a.autoreverses = true
         a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         a.repeatCount = .infinity
-        a.timeOffset = pulse.phase
+        // Phase from the wall clock, so dots that start at different moments keep their stagger.
+        a.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil)
+            - fmod(Date().timeIntervalSinceReferenceDate + pulse.phase, 2 * pulse.half)
         a.isRemovedOnCompletion = false
         layer.add(a, forKey: "pulse")
     }

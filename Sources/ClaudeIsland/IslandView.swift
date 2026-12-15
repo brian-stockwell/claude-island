@@ -185,7 +185,7 @@ struct StatusDotsView: View {
         HStack(spacing: StatusDots.spacing) {
             ForEach(Array(r.dots.enumerated()), id: \.offset) { i, d in
                 if d.animating {
-                    // Gentle blink, 1.2 s per cycle, each dot a little behind the one before it.
+                    // Gentle blink, 1.2 s per cycle, each dot 0.2 s ahead of the one before it.
                     LayerPulse(low: 0.35, half: 0.6, phase: Double(i) * 0.2) { DotView(dot: d, color: color(d)) }
                         .frame(width: CGFloat(d.size), height: CGFloat(d.size))
                 } else {
